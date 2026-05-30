@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block title %}AI Tutor — EduTrack AI{% endblock %}
+
+{% block extra_css %}
+<style>
+  .chat-layout { display: grid; grid-template-rows: 1fr auto; height: calc(100vh - 64px); gap: 0; }
+  .chat-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border);
+    background: var(--bg-card);
+  }
+  .chat-messages {
+    flex: 1; overflow-y: auto; padding: 1.5rem;
+    display: flex; flex-direction: column; gap: 1rem;
+  }
+  .chat-wrapper { display: flex; flex-direction: column; height: calc(100vh - 120px); }
+  .message { display: flex; gap: 0.75rem; max-width: 80%; }
+  .message.user { align-self: flex-end; flex-direction: row-reverse; }
+  .message-bubble {
+    padding: 0.75rem 1rem; border-radius: 12px;
+    font-size: 0.875rem; line-height: 1.6;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .message.user .message-bubble {
+    background: var(--accent); color: #fff; border-bottom-right-radius: 4px;
+  }
+  .message.ai .message-bubble {
+    background: var(--bg-card); border: 1px solid var(--border);
+    color: var(--text-secondary); border-bottom-left-radius: 4px;
+  }
+  .message-avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.75rem; font-weight: 700; flex-shrink: 0;
+    background: var(--bg-card); border: 1px solid var(--border);
+    color: var(--text-secondary);
+  }
+  .message.user .message-avatar { background: rgba(37,99,235,0.15); color: var(--accent); }
+  .chat-input-bar {
+    padding: 1rem 1.5rem; border-top: 1px solid var(--border); background: var(--bg-card);
+    display: flex; gap: 0.75rem; align-items: flex-end;
+  }
+  .chat-input {
+    flex: 1; resize: none; background: var(--bg-input); border: 1px solid var(--border);
+    border-radius: 10px; padding: 0.75rem 1rem; color: var(--text-primary);
+    font-family: inherit; font-size: 0.9rem; line-height: 1.5; max-height: 140px;
+    overflow-y: auto;
+  }
+  .chat-input:focus { outline: none; border-color: var(--accent); }
+  .typing-indicator { display: flex; gap: 4px; padding: 0.75rem 1rem; }
+  .typing-dot {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--text-muted);
+    animation: typing 1.2s ease-in-out infinite;
+  }
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes typing { 0%,60%,100% { opacity: 0.3; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-4px); } }
+  .empty-chat {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; color: var(--text-muted); text-align: center; gap: 0.75rem;
+  }
+  .empty-chat svg { width: 48px; height: 48px; opacity: 0.4; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="chat-wrapper">
+  <div class="chat-header">
+    <div>
+      <h2 style="font-size:1rem;font-weight:700">AI Tutor</h2>
+      <p style="font-size:0.8rem;color:var(--text-muted)">Ask anything about your courses</p>
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="clearChat()">Clear Chat</button>
+  </div>
+
+  <div class="chat-messages" id="chat-messages">
+    <div class="empty-chat" id="empty-state">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+          d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
+      </svg>
+      <p>Start a conversation — ask about anything you're studying.</p>
+    </div>
+  </div>
+
+  <div class="chat-input-bar">
+    <textarea class="chat-input" id="chat-input" rows="1" placeholder="Ask your AI tutor..."
+      onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+    <button class="btn btn-primary" id="send-btn" onclick="sendMessage()">Send</button>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+Auth.redirectIfNotAuth();
+Auth.redirectIfNotRole('student');
+
+const messagesEl = document.getElementById('chat-messages');
+const inputEl = document.getElementById('chat-input');
+let isWaiting = false;
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 140) + 'px';
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function appendMessage(role, text) {
+  const empty = document.getElementById('empty-state');
+  if (empty) empty.remove();
+
+  const userInitial = (Auth.getUser()?.full_name?.[0] || 'U').toUpperCase();
+
+  const msg = document.createElement('div');
+  msg.className = `message ${role}`;
+  msg.innerHTML = `
+    <div class="message-avatar">${role === 'user' ? userInitial : 'AI'}</div>
+    <div class="message-bubble">${text.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>
+  `;
+  messagesEl.appendChild(msg);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+  return msg;
+}
+
+function showTyping() {
+  const el = document.createElement('div');
+  el.className = 'message ai';
+  el.id = 'typing-indicator';
+  el.innerHTML = `
+    <div class="message-avatar">AI</div>
+    <div class="message-bubble"><div class="typing-indicator">
+      <div class="typing-dot"></div>
+      <div class="typing-dot"></div>
+      <div class="typing-dot"></div>
+    </div></div>`;
+  messagesEl.appendChild(el);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function removeTyping() {
+  const el = document.getElementById('typing-indicator');
+  if (el) el.remove();
+}
+
+async function sendMessage() {
+  if (isWaiting) return;
+  const text = inputEl.value.trim();
+  if (!text) return;
+
+  inputEl.value = '';
+  inputEl.style.height = 'auto';
+  isWaiting = true;
+
+  appendMessage('user', text);
+  showTyping();
+
+  const btn = document.getElementById('send-btn');
+  btn.disabled = true;
+
+  try {
+    const data = await api('POST', '/ai/chat', { message: text });
+    removeTyping();
+    appendMessage('ai', data.reply);
+  } catch (err) {
+    removeTyping();
+    appendMessage('ai', `Error: ${err.message}`);
+  } finally {
+    isWaiting = false;
+    btn.disabled = false;
+  }
+}
+
+async function clearChat() {
+  try {
+    await api('POST', '/ai/chat/clear');
+    messagesEl.innerHTML = `
+      <div class="empty-chat" id="empty-state">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+            d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
+        </svg>
+        <p>Start a conversation — ask about anything you're studying.</p>
+      </div>`;
+    toast('Chat cleared');
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+}
+</script>
+{% endblock %}

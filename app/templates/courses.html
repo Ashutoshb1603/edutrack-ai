@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}All Courses — EduTrack AI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">All Courses</h1>
+    <p class="page-subtitle">Browse and enroll in available courses</p>
+  </div>
+</div>
+
+<div id="courses-grid" class="courses-grid">
+  <div class="spinner-center"><span class="spinner"></span></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+Auth.redirectIfNotAuth();
+
+async function loadCourses() {
+  const grid = document.getElementById('courses-grid');
+  try {
+    const courses = await api('GET', '/courses/');
+    if (!courses.length) {
+      grid.innerHTML = '<p style="color:var(--text-muted)">No courses available yet.</p>';
+      return;
+    }
+    grid.innerHTML = courses.map(c => `
+      <div class="course-card">
+        <div class="course-card-header">
+          <span class="badge badge-blue">${c.category || 'General'}</span>
+          <span class="badge">${c.is_published ? 'Published' : 'Draft'}</span>
+        </div>
+        <h3 class="course-title">${c.title}</h3>
+        <p class="course-desc">${c.description || 'No description'}</p>
+        <div class="course-meta">
+          <span>By ${c.teacher_name || 'Instructor'}</span>
+          <span>${c.lesson_count ?? 0} lessons</span>
+        </div>
+        <div class="course-card-footer">
+          <a href="/course/${c.id}" class="btn btn-secondary btn-sm">View Course</a>
+          ${Auth.getRole() === 'student'
+            ? `<button class="btn btn-primary btn-sm" onclick="enroll(${c.id}, this)">Enroll</button>`
+            : ''}
+        </div>
+      </div>
+    `).join('');
+  } catch (err) {
+    grid.innerHTML = `<p class="form-error">${err.message}</p>`;
+  }
+}
+
+async function enroll(courseId, btn) {
+  setLoading(btn, true);
+  try {
+    await api('POST', `/courses/${courseId}/enroll`);
+    toast('Enrolled successfully!');
+    btn.textContent = 'Enrolled';
+    btn.disabled = true;
+  } catch (err) {
+    toast(err.message, 'error');
+  } finally {
+    setLoading(btn, false);
+  }
+}
+
+loadCourses();
+</script>
+{% endblock %}

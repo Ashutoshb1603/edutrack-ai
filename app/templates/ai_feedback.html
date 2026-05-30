@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}AI Feedback — EduTrack AI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">AI Feedback</h1>
+    <p class="page-subtitle">Scores and detailed feedback on your submissions</p>
+  </div>
+</div>
+
+<div id="feedback-list">
+  <div class="spinner-center"><span class="spinner"></span></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+Auth.redirectIfNotAuth();
+
+function scoreColor(score) {
+  if (score >= 80) return 'var(--success)';
+  if (score >= 50) return 'var(--warning)';
+  return 'var(--error)';
+}
+
+async function loadFeedback() {
+  const container = document.getElementById('feedback-list');
+  try {
+    const submissions = await api('GET', '/assignments/my-submissions');
+
+    if (!submissions.length) {
+      container.innerHTML = `
+        <div style="text-align:center;padding:3rem 0">
+          <p style="color:var(--text-muted);margin-bottom:1rem">No submissions yet.</p>
+          <a href="/assignments-page" class="btn btn-primary">Go to Assignments</a>
+        </div>`;
+      return;
+    }
+
+    container.innerHTML = submissions.map(s => {
+      const fb = s.ai_feedback;
+      const scoreVal = fb ? fb.score : null;
+      return `
+      <div class="card" style="margin-bottom:1rem">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;margin-bottom:1rem">
+          <div>
+            <h3 style="font-size:1rem;font-weight:600;margin-bottom:0.25rem">${s.assignment_title || 'Assignment'}</h3>
+            <div style="font-size:0.8rem;color:var(--text-muted)">Submitted ${fmtDate(s.submitted_at)}</div>
+          </div>
+          ${scoreVal !== null
+            ? `<div style="font-size:1.5rem;font-weight:800;color:${scoreColor(scoreVal)}">${scoreVal}<span style="font-size:0.9rem;font-weight:400;color:var(--text-muted)">/100</span></div>`
+            : '<span class="badge">Pending</span>'}
+        </div>
+
+        <div style="background:var(--bg-input);border-radius:8px;padding:1rem;margin-bottom:0.75rem">
+          <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:0.5rem;font-weight:600;text-transform:uppercase;letter-spacing:0.05em">Your Answer</div>
+          <p style="font-size:0.875rem;color:var(--text-secondary);white-space:pre-wrap">${s.submission_text}</p>
+        </div>
+
+        ${fb ? `
+        <div style="background:rgba(37,99,235,0.07);border:1px solid rgba(37,99,235,0.2);border-radius:8px;padding:1rem">
+          <div style="font-size:0.75rem;color:var(--accent);margin-bottom:0.5rem;font-weight:600;text-transform:uppercase;letter-spacing:0.05em">AI Feedback</div>
+          <p style="font-size:0.875rem;color:var(--text-secondary);white-space:pre-wrap">${fb.feedback}</p>
+        </div>` : `
+        <div style="background:var(--bg-input);border-radius:8px;padding:0.75rem;font-size:0.85rem;color:var(--text-muted)">
+          AI evaluation pending — check back shortly.
+        </div>`}
+      </div>`;
+    }).join('');
+  } catch (err) {
+    container.innerHTML = `<p class="form-error">${err.message}</p>`;
+  }
+}
+
+loadFeedback();
+</script>
+{% endblock %}

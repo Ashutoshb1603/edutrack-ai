@@ -1,0 +1,188 @@
+2026-05-30 23:33:36,068 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-05-30 23:33:36,072 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("users")
+2026-05-30 23:33:36,075 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-05-30 23:33:36,082 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("users")
+2026-05-30 23:33:36,086 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-05-30 23:33:36,088 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("courses")
+2026-05-30 23:33:36,090 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-05-30 23:33:36,093 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("courses")
+2026-05-30 23:33:36,095 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-05-30 23:33:36,096 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("enrollments")
+2026-05-30 23:33:36,098 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-05-30 23:33:36,101 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("enrollments")
+2026-05-30 23:33:36,102 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-05-30 23:33:36,103 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("lessons")
+2026-05-30 23:33:36,104 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-05-30 23:33:36,105 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("lessons")
+2026-05-30 23:33:36,106 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-05-30 23:33:36,107 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("assignments")
+2026-05-30 23:33:36,108 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-05-30 23:33:36,109 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("assignments")
+2026-05-30 23:33:36,112 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-05-30 23:33:36,114 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("submissions")
+2026-05-30 23:33:36,114 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-05-30 23:33:36,116 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("submissions")
+2026-05-30 23:33:36,116 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-05-30 23:33:36,117 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("lesson_progress")
+2026-05-30 23:33:36,118 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-05-30 23:33:36,119 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("lesson_progress")
+2026-05-30 23:33:36,121 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-05-30 23:33:36,122 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("ai_feedback")
+2026-05-30 23:33:36,122 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-05-30 23:33:36,124 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("ai_feedback")
+2026-05-30 23:33:36,125 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-05-30 23:33:36,127 INFO sqlalchemy.engine.Engine 
+CREATE TABLE users (
+	id INTEGER NOT NULL, 
+	full_name VARCHAR(150) NOT NULL, 
+	email VARCHAR(255) NOT NULL, 
+	password_hash VARCHAR(255) NOT NULL, 
+	role VARCHAR(7) NOT NULL, 
+	created_at DATETIME DEFAULT (CURRENT_TIMESTAMP), 
+	PRIMARY KEY (id)
+)
+
+
+2026-05-30 23:33:36,128 INFO sqlalchemy.engine.Engine [no key 0.00094s] ()
+2026-05-30 23:33:36,142 INFO sqlalchemy.engine.Engine CREATE INDEX ix_users_id ON users (id)
+2026-05-30 23:33:36,145 INFO sqlalchemy.engine.Engine [no key 0.00128s] ()
+2026-05-30 23:33:36,156 INFO sqlalchemy.engine.Engine CREATE UNIQUE INDEX ix_users_email ON users (email)
+2026-05-30 23:33:36,157 INFO sqlalchemy.engine.Engine [no key 0.00157s] ()
+2026-05-30 23:33:36,169 INFO sqlalchemy.engine.Engine 
+CREATE TABLE courses (
+	id INTEGER NOT NULL, 
+	title VARCHAR(255) NOT NULL, 
+	description TEXT, 
+	teacher_id INTEGER NOT NULL, 
+	created_at DATETIME DEFAULT (CURRENT_TIMESTAMP), 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(teacher_id) REFERENCES users (id)
+)
+
+
+2026-05-30 23:33:36,171 INFO sqlalchemy.engine.Engine [no key 0.00138s] ()
+2026-05-30 23:33:36,184 INFO sqlalchemy.engine.Engine CREATE INDEX ix_courses_id ON courses (id)
+2026-05-30 23:33:36,186 INFO sqlalchemy.engine.Engine [no key 0.00194s] ()
+2026-05-30 23:33:36,202 INFO sqlalchemy.engine.Engine 
+CREATE TABLE enrollments (
+	id INTEGER NOT NULL, 
+	student_id INTEGER NOT NULL, 
+	course_id INTEGER NOT NULL, 
+	enrolled_at DATETIME DEFAULT (CURRENT_TIMESTAMP), 
+	PRIMARY KEY (id), 
+	CONSTRAINT unique_enrollment UNIQUE (student_id, course_id), 
+	FOREIGN KEY(student_id) REFERENCES users (id), 
+	FOREIGN KEY(course_id) REFERENCES courses (id)
+)
+
+
+2026-05-30 23:33:36,206 INFO sqlalchemy.engine.Engine [no key 0.00330s] ()
+2026-05-30 23:33:36,221 INFO sqlalchemy.engine.Engine CREATE INDEX ix_enrollments_id ON enrollments (id)
+2026-05-30 23:33:36,222 INFO sqlalchemy.engine.Engine [no key 0.00137s] ()
+2026-05-30 23:33:36,235 INFO sqlalchemy.engine.Engine 
+CREATE TABLE lessons (
+	id INTEGER NOT NULL, 
+	course_id INTEGER NOT NULL, 
+	title VARCHAR(255) NOT NULL, 
+	content TEXT, 
+	created_at DATETIME DEFAULT (CURRENT_TIMESTAMP), 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(course_id) REFERENCES courses (id)
+)
+
+
+2026-05-30 23:33:36,236 INFO sqlalchemy.engine.Engine [no key 0.00131s] ()
+2026-05-30 23:33:36,249 INFO sqlalchemy.engine.Engine CREATE INDEX ix_lessons_id ON lessons (id)
+2026-05-30 23:33:36,252 INFO sqlalchemy.engine.Engine [no key 0.00196s] ()
+2026-05-30 23:33:36,264 INFO sqlalchemy.engine.Engine 
+CREATE TABLE assignments (
+	id INTEGER NOT NULL, 
+	course_id INTEGER NOT NULL, 
+	title VARCHAR(255) NOT NULL, 
+	description TEXT, 
+	due_date DATE, 
+	created_at DATETIME DEFAULT (CURRENT_TIMESTAMP), 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(course_id) REFERENCES courses (id)
+)
+
+
+2026-05-30 23:33:36,265 INFO sqlalchemy.engine.Engine [no key 0.00098s] ()
+2026-05-30 23:33:36,273 INFO sqlalchemy.engine.Engine CREATE INDEX ix_assignments_id ON assignments (id)
+2026-05-30 23:33:36,274 INFO sqlalchemy.engine.Engine [no key 0.00092s] ()
+2026-05-30 23:33:36,284 INFO sqlalchemy.engine.Engine 
+CREATE TABLE submissions (
+	id INTEGER NOT NULL, 
+	assignment_id INTEGER NOT NULL, 
+	student_id INTEGER NOT NULL, 
+	submission_text TEXT NOT NULL, 
+	submitted_at DATETIME DEFAULT (CURRENT_TIMESTAMP), 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(assignment_id) REFERENCES assignments (id), 
+	FOREIGN KEY(student_id) REFERENCES users (id)
+)
+
+
+2026-05-30 23:33:36,285 INFO sqlalchemy.engine.Engine [no key 0.00094s] ()
+2026-05-30 23:33:36,294 INFO sqlalchemy.engine.Engine CREATE INDEX ix_submissions_id ON submissions (id)
+2026-05-30 23:33:36,295 INFO sqlalchemy.engine.Engine [no key 0.00104s] ()
+2026-05-30 23:33:36,305 INFO sqlalchemy.engine.Engine 
+CREATE TABLE lesson_progress (
+	id INTEGER NOT NULL, 
+	student_id INTEGER NOT NULL, 
+	lesson_id INTEGER NOT NULL, 
+	completed BOOLEAN, 
+	completed_at DATETIME, 
+	PRIMARY KEY (id), 
+	CONSTRAINT unique_lesson_progress UNIQUE (student_id, lesson_id), 
+	FOREIGN KEY(student_id) REFERENCES users (id), 
+	FOREIGN KEY(lesson_id) REFERENCES lessons (id)
+)
+
+
+2026-05-30 23:33:36,306 INFO sqlalchemy.engine.Engine [no key 0.00128s] ()
+2026-05-30 23:33:36,319 INFO sqlalchemy.engine.Engine CREATE INDEX ix_lesson_progress_id ON lesson_progress (id)
+2026-05-30 23:33:36,321 INFO sqlalchemy.engine.Engine [no key 0.00117s] ()
+2026-05-30 23:33:36,335 INFO sqlalchemy.engine.Engine 
+CREATE TABLE ai_feedback (
+	id INTEGER NOT NULL, 
+	submission_id INTEGER NOT NULL, 
+	score FLOAT, 
+	feedback TEXT, 
+	created_at DATETIME DEFAULT (CURRENT_TIMESTAMP), 
+	PRIMARY KEY (id), 
+	UNIQUE (submission_id), 
+	FOREIGN KEY(submission_id) REFERENCES submissions (id)
+)
+
+
+2026-05-30 23:33:36,336 INFO sqlalchemy.engine.Engine [no key 0.00138s] ()
+2026-05-30 23:33:36,348 INFO sqlalchemy.engine.Engine CREATE INDEX ix_ai_feedback_id ON ai_feedback (id)
+2026-05-30 23:33:36,349 INFO sqlalchemy.engine.Engine [no key 0.00117s] ()
+2026-05-30 23:33:36,361 INFO sqlalchemy.engine.Engine COMMIT
+INFO:     127.0.0.1:52725 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52726 - "GET /login HTTP/1.1" 200 OK
+2026-05-30 23:34:06,891 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-05-30 23:34:06,898 INFO sqlalchemy.engine.Engine SELECT users.id AS users_id, users.full_name AS users_full_name, users.email AS users_email, users.password_hash AS users_password_hash, users.role AS users_role, users.created_at AS users_created_at 
+FROM users 
+WHERE users.email = ?
+ LIMIT ? OFFSET ?
+2026-05-30 23:34:06,906 INFO sqlalchemy.engine.Engine [generated in 0.00179s] ('arjun@test.ai', 1, 0)
+2026-05-30 23:34:06,954 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:52728 - "POST /auth/register HTTP/1.1" 500 Internal Server Error
+2026-05-30 23:34:10,088 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-05-30 23:34:10,093 INFO sqlalchemy.engine.Engine SELECT users.id AS users_id, users.full_name AS users_full_name, users.email AS users_email, users.password_hash AS users_password_hash, users.role AS users_role, users.created_at AS users_created_at 
+FROM users 
+WHERE users.email = ?
+ LIMIT ? OFFSET ?
+2026-05-30 23:34:10,094 INFO sqlalchemy.engine.Engine [cached since 3.189s ago] ('ritik@test.ai', 1, 0)
+2026-05-30 23:34:10,111 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:52730 - "POST /auth/register HTTP/1.1" 500 Internal Server Error
+2026-05-30 23:34:24,635 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-05-30 23:34:24,639 INFO sqlalchemy.engine.Engine SELECT users.id AS users_id, users.full_name AS users_full_name, users.email AS users_email, users.password_hash AS users_password_hash, users.role AS users_role, users.created_at AS users_created_at 
+FROM users 
+WHERE users.email = ?
+ LIMIT ? OFFSET ?
+2026-05-30 23:34:24,642 INFO sqlalchemy.engine.Engine [cached since 17.74s ago] ('test@test.ai', 1, 0)
+2026-05-30 23:34:24,676 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     127.0.0.1:52731 - "POST /auth/register HTTP/1.1" 500 Internal Server Error

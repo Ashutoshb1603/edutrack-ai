@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}My Courses — EduTrack AI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">My Courses</h1>
+    <p class="page-subtitle">Courses you're enrolled in</p>
+  </div>
+  <a href="/courses-page" class="btn btn-secondary">Browse More</a>
+</div>
+
+<div id="my-courses-grid" class="courses-grid">
+  <div class="spinner-center"><span class="spinner"></span></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+Auth.redirectIfNotAuth();
+
+async function loadMyCourses() {
+  const grid = document.getElementById('my-courses-grid');
+  try {
+    const enrollments = await api('GET', '/courses/my-enrollments');
+    if (!enrollments.length) {
+      grid.innerHTML = `
+        <div style="grid-column:1/-1;text-align:center;padding:3rem 0">
+          <p style="color:var(--text-muted);margin-bottom:1rem">You haven't enrolled in any courses yet.</p>
+          <a href="/courses-page" class="btn btn-primary">Browse Courses</a>
+        </div>`;
+      return;
+    }
+
+    // Load progress for each course in parallel
+    const withProgress = await Promise.all(enrollments.map(async e => {
+      try {
+        const p = await api('GET', `/courses/${e.id}/progress`);
+        return { ...e, progress: p };
+      } catch { return { ...e, progress: null }; }
+    }));
+
+    grid.innerHTML = withProgress.map(c => {
+      const pct = c.progress ? c.progress.percentage : 0;
+      return `
+      <div class="course-card">
+        <div class="course-card-header">
+          <span class="badge badge-blue">${c.category || 'General'}</span>
+        </div>
+        <h3 class="course-title">${c.title}</h3>
+        <p class="course-desc">${c.description || ''}</p>
+        <div style="margin:0.75rem 0">
+          <div style="display:flex;justify-content:space-between;font-size:0.8rem;margin-bottom:0.35rem">
+            <span style="color:var(--text-muted)">Progress</span>
+            <span style="color:var(--accent);font-weight:600">${pct}%</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+        </div>
+        <div class="course-card-footer">
+          <a href="/course/${c.id}" class="btn btn-primary btn-sm">Continue</a>
+        </div>
+      </div>`;
+    }).join('');
+  } catch (err) {
+    grid.innerHTML = `<p class="form-error">${err.message}</p>`;
+  }
+}
+
+loadMyCourses();
+</script>
+{% endblock %}

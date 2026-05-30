@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ app_name }} — AI-Powered Learning</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/style.css">
+  <style>
+    body { background: var(--bg-body); }
+    .landing { min-height: 100vh; display: flex; flex-direction: column; }
+    .landing-nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1.25rem 2.5rem; border-bottom: 1px solid var(--border);
+      background: var(--bg-body);
+    }
+    .nav-logo { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.5px; }
+    .nav-logo span:first-child { color: var(--accent); }
+    .nav-actions { display: flex; gap: 0.75rem; }
+    .hero {
+      flex: 1; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; text-align: center; padding: 5rem 2rem;
+    }
+    .hero-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 1.25rem;
+    }
+    .hero h1 {
+      font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 800;
+      line-height: 1.15; letter-spacing: -1px;
+      color: var(--text-primary); max-width: 700px; margin-bottom: 1.25rem;
+    }
+    .hero h1 em { font-style: normal; color: var(--accent); }
+    .hero p {
+      color: var(--text-muted); font-size: 1.1rem; max-width: 520px;
+      line-height: 1.7; margin-bottom: 2.25rem;
+    }
+    .hero-cta { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+    .features {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem;
+      max-width: 900px; margin: 4rem auto 3rem; padding: 0 2rem; width: 100%;
+    }
+    .feature-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 1.5rem; text-align: left;
+    }
+    .feature-icon {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: rgba(37,99,235,0.12); display: flex; align-items: center;
+      justify-content: center; margin-bottom: 1rem;
+    }
+    .feature-icon svg { width: 20px; height: 20px; color: var(--accent); }
+    .feature-card h3 { font-size: 0.95rem; font-weight: 600; margin-bottom: 0.4rem; }
+    .feature-card p { font-size: 0.85rem; color: var(--text-muted); line-height: 1.6; }
+    .landing-footer {
+      text-align: center; padding: 1.5rem; border-top: 1px solid var(--border);
+      color: var(--text-muted); font-size: 0.8rem;
+    }
+    @media (max-width: 720px) {
+      .features { grid-template-columns: 1fr; }
+      .landing-nav { padding: 1rem 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="landing">
+  <nav class="landing-nav">
+    <div class="nav-logo"><span>Edu</span><span>Track</span> AI</div>
+    <div class="nav-actions">
+      <a href="/login" class="btn btn-ghost btn-sm">Login</a>
+      <a href="/register" class="btn btn-primary btn-sm">Get Started</a>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <p class="hero-label">Powered by Claude AI</p>
+    <h1>Learn faster with <em>AI-driven</em> feedback</h1>
+    <p>EduTrack AI combines structured courses with instant AI evaluation and a personal tutor that's always available.</p>
+    <div class="hero-cta">
+      <a href="/register" class="btn btn-primary">Start Learning Free</a>
+      <a href="/login" class="btn btn-secondary">I have an account</a>
+    </div>
+  </section>
+
+  <div class="features">
+    <div class="feature-card">
+      <div class="feature-icon">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+        </svg>
+      </div>
+      <h3>Structured Courses</h3>
+      <p>Lessons organized by topic, with clear progress tracking from start to completion.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+        </svg>
+      </div>
+      <h3>AI-Scored Assignments</h3>
+      <p>Submit your work and receive a detailed score and feedback from Claude within seconds.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
+        </svg>
+      </div>
+      <h3>Personal AI Tutor</h3>
+      <p>Chat with an AI tutor that remembers your conversation and answers questions in context.</p>
+    </div>
+  </div>
+
+  <footer class="landing-footer">
+    &copy; 2024 EduTrack AI — Built with FastAPI + Claude
+  </footer>
+</div>
+<script src="/static/js/main.js"></script>
+<script>
+  if (Auth.isLoggedIn()) {
+    const role = Auth.getRole();
+    window.location.href = role === 'teacher' ? '/dashboard/teacher' : '/dashboard/student';
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}Assignments — EduTrack AI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Assignments</h1>
+    <p class="page-subtitle">Submit your work and get AI feedback</p>
+  </div>
+</div>
+
+<!-- Submit Modal -->
+<div id="submit-modal" class="modal-overlay" style="display:none" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modal-title">Submit Assignment</h3>
+      <button class="modal-close" onclick="closeModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Your Answer</label>
+        <textarea class="form-input" id="submission-text" rows="8"
+          placeholder="Write your answer here..."></textarea>
+      </div>
+      <input type="hidden" id="current-assignment-id">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="submit-btn" onclick="submitAssignment()">
+        Submit for AI Review
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="assignments-list">
+  <div class="spinner-center"><span class="spinner"></span></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+Auth.redirectIfNotAuth();
+
+async function loadAssignments() {
+  const container = document.getElementById('assignments-list');
+  try {
+    const courses = await api('GET', '/courses/my-enrollments');
+    if (!courses.length) {
+      container.innerHTML = '<p style="color:var(--text-muted)">Enroll in a course to see assignments.</p>';
+      return;
+    }
+
+    const allAssignments = await Promise.all(
+      courses.map(c => api('GET', `/assignments/course/${c.id}`).then(a => a.map(x => ({...x, course_title: c.title}))))
+    );
+    const assignments = allAssignments.flat();
+
+    if (!assignments.length) {
+      container.innerHTML = '<p style="color:var(--text-muted)">No assignments in your courses yet.</p>';
+      return;
+    }
+
+    container.innerHTML = assignments.map(a => `
+      <div class="card" style="margin-bottom:1rem">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem">
+          <div>
+            <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:0.3rem">${a.course_title}</div>
+            <h3 style="font-size:1rem;font-weight:600;margin-bottom:0.35rem">${a.title}</h3>
+            <p style="font-size:0.875rem;color:var(--text-secondary)">${a.description || ''}</p>
+            ${a.due_date ? `<div style="font-size:0.8rem;color:var(--text-muted);margin-top:0.5rem">Due: ${fmtDate(a.due_date)}</div>` : ''}
+          </div>
+          <div style="flex-shrink:0">
+            ${Auth.getRole() === 'student'
+              ? `<button class="btn btn-primary btn-sm" onclick="openSubmit(${a.id}, '${a.title.replace(/'/g, "\\'")}')">Submit</button>`
+              : `<span class="badge">${a.max_score} pts</span>`}
+          </div>
+        </div>
+      </div>
+    `).join('');
+  } catch (err) {
+    container.innerHTML = `<p class="form-error">${err.message}</p>`;
+  }
+}
+
+function openSubmit(id, title) {
+  document.getElementById('current-assignment-id').value = id;
+  document.getElementById('modal-title').textContent = `Submit: ${title}`;
+  document.getElementById('submission-text').value = '';
+  document.getElementById('submit-modal').style.display = 'flex';
+}
+
+function closeModal(e) {
+  if (!e || e.target === document.getElementById('submit-modal')) {
+    document.getElementById('submit-modal').style.display = 'none';
+  }
+}
+
+async function submitAssignment() {
+  const btn = document.getElementById('submit-btn');
+  const id = document.getElementById('current-assignment-id').value;
+  const text = document.getElementById('submission-text').value.trim();
+
+  if (!text) { toast('Please write your answer first.', 'error'); return; }
+
+  setLoading(btn, true);
+  try {
+    await api('POST', `/assignments/${id}/submit`, { submission_text: text });
+    toast('Submitted! AI is evaluating your answer.');
+    closeModal();
+  } catch (err) {
+    toast(err.message, 'error');
+  } finally {
+    setLoading(btn, false);
+  }
+}
+
+loadAssignments();
+</script>
+{% endblock %}

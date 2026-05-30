@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}Student Dashboard — EduTrack AI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title" id="greeting">Dashboard</h1>
+    <p class="page-subtitle">Track your learning progress</p>
+  </div>
+  <a href="/courses-page" class="btn btn-primary">Browse Courses</a>
+</div>
+
+<div id="dashboard-stats" class="stat-grid">
+  <div class="spinner-center"><span class="spinner"></span></div>
+</div>
+
+<div style="margin-top:2rem">
+  <h2 style="font-size:1rem;font-weight:600;margin-bottom:1rem">Enrolled Courses</h2>
+  <div id="enrolled-courses" class="courses-grid">
+    <div class="spinner-center"><span class="spinner"></span></div>
+  </div>
+</div>
+
+<div style="margin-top:2rem">
+  <h2 style="font-size:1rem;font-weight:600;margin-bottom:1rem">Recent Submissions</h2>
+  <div id="recent-submissions">
+    <div class="spinner-center"><span class="spinner"></span></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+Auth.redirectIfNotAuth();
+Auth.redirectIfNotRole('student');
+
+function scoreColor(s) {
+  if (s >= 80) return 'var(--success)';
+  if (s >= 50) return 'var(--warning)';
+  return 'var(--error)';
+}
+
+async function loadDashboard() {
+  const user = Auth.getUser();
+  const greetEl = document.getElementById('greeting');
+  if (greetEl && user) greetEl.textContent = `Welcome back, ${user.full_name.split(' ')[0]}`;
+
+  const [enrollments, submissions] = await Promise.all([
+    api('GET', '/courses/my-enrollments'),
+    api('GET', '/assignments/my-submissions'),
+  ]);
+
+  // Stats
+  const scored = submissions.filter(s => s.ai_feedback && s.ai_feedback.score !== null);
+  const avgScore = scored.length
+    ? Math.round(scored.reduce((a, s) => a + s.ai_feedback.score, 0) / scored.length)
+    : null;
+
+  document.getElementById('dashboard-stats').innerHTML = `
+    <div class="stat-card">
+      <div class="stat-label">Enrolled Courses</div>
+      <div class="stat-value">${enrollments.length}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Submissions</div>
+      <div class="stat-value">${submissions.length}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Avg AI Score</div>
+      <div class="stat-value" style="color:${avgScore !== null ? scoreColor(avgScore) : 'var(--text-muted)'}">${avgScore !== null ? avgScore + '%' : '—'}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">AI Tutor</div>
+      <div class="stat-value"><a href="/tutor" class="btn btn-sm btn-secondary" style="font-size:0.8rem">Open Chat</a></div>
+    </div>
+  `;
+
+  // Enrolled courses with progress
+  const coursesEl = document.getElementById('enrolled-courses');
+  if (!enrollments.length) {
+    coursesEl.innerHTML = '<p style="color:var(--text-muted)">Not enrolled in any courses yet.</p>';
+  } else {
+    const withProgress = await Promise.all(enrollments.map(async e => {
+      try {
+        const p = await api('GET', `/courses/${e.id}/progress`);
+        return { ...e, progress: p };
+      } catch { return { ...e, progress: null }; }
+    }));
+    coursesEl.innerHTML = withProgress.map(c => {
+      const pct = c.progress ? c.progress.percentage : 0;
+      return `
+      <div class="course-card">
+        <h3 class="course-title">${c.title}</h3>
+        <div style="margin:0.75rem 0">
+          <div style="display:flex;justify-content:space-between;font-size:0.8rem;margin-bottom:0.35rem">
+            <span style="color:var(--text-muted)">Progress</span>
+            <span style="color:var(--accent);font-weight:600">${pct}%</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+        </div>
+        <a href="/course/${c.id}" class="btn btn-sm btn-secondary btn-full">Continue</a>
+      </div>`;
+    }).join('');
+  }
+
+  // Recent submissions
+  const subsEl = document.getElementById('recent-submissions');
+  const recent = submissions.slice(0, 5);
+  if (!recent.length) {
+    subsEl.innerHTML = '<p style="color:var(--text-muted)">No submissions yet. <a href="/assignments-page">View assignments</a></p>';
+  } else {
+    subsEl.innerHTML = `
+      <div class="card">
+        <table class="table">
+          <thead>
+            <tr><th>Assignment</th><th>Submitted</th><th>AI Score</th><th></th></tr>
+          </thead>
+          <tbody>
+            ${recent.map(s => `
+            <tr>
+              <td>${s.assignment_title || '—'}</td>
+              <td style="color:var(--text-muted)">${fmtDate(s.submitted_at)}</td>
+              <td>
+                ${s.ai_feedback && s.ai_feedback.score !== null
+                  ? `<span style="color:${scoreColor(s.ai_feedback.score)};font-weight:700">${s.ai_feedback.score}/100</span>`
+                  : '<span style="color:var(--text-muted)">—</span>'}
+              </td>
+              <td><a href="/ai-feedback" class="btn btn-ghost btn-sm">View</a></td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>`;
+  }
+}
+
+loadDashboard();
+</script>
+{% endblock %}

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login — EduTrack AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+<div class="auth-bg">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <span style="color:var(--accent)">Edu</span>Track AI
+    </div>
+    <h2 class="auth-title">Welcome back</h2>
+    <p class="auth-subtitle">Sign in to continue learning</p>
+
+    <form id="login-form" class="auth-form">
+      <div class="form-group">
+        <label class="form-label" for="email">Email</label>
+        <input class="form-input" type="email" id="email" placeholder="you@example.com" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <input class="form-input" type="password" id="password" placeholder="••••••••" required>
+      </div>
+      <div id="form-error" class="form-error" style="display:none"></div>
+      <button type="submit" class="btn btn-primary btn-full" id="submit-btn">Sign In</button>
+    </form>
+
+    <p class="auth-footer">
+      Don't have an account? <a href="/register">Register</a>
+    </p>
+  </div>
+</div>
+
+<script src="/static/js/main.js"></script>
+<script>
+if (Auth.isLoggedIn()) {
+  window.location.href = Auth.getRole() === 'teacher' ? '/dashboard/teacher' : '/dashboard/student';
+}
+
+document.getElementById('login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('submit-btn');
+  const errEl = document.getElementById('form-error');
+  errEl.style.display = 'none';
+  setLoading(btn, true);
+
+  try {
+    const data = await api('POST', '/auth/login', {
+      email: document.getElementById('email').value,
+      password: document.getElementById('password').value,
+    });
+    Auth.setSession(data.access_token, data.role, data.full_name);
+    window.location.href = data.role === 'teacher' ? '/dashboard/teacher' : '/dashboard/student';
+  } catch (err) {
+    errEl.textContent = err.message;
+    errEl.style.display = 'block';
+  } finally {
+    setLoading(btn, false);
+  }
+});
+</script>
+</body>
+</html>

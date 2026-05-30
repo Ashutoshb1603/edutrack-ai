@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}Course Detail — EduTrack AI{% endblock %}
+
+{% block content %}
+<div id="course-detail-container">
+  <div class="spinner-center"><span class="spinner"></span></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+Auth.redirectIfNotAuth();
+const COURSE_ID = {{ course_id }};
+
+async function loadCourse() {
+  const container = document.getElementById('course-detail-container');
+  try {
+    const [course, lessons, progress] = await Promise.all([
+      api('GET', `/courses/${COURSE_ID}`),
+      api('GET', `/courses/${COURSE_ID}/lessons`),
+      Auth.getRole() === 'student' ? api('GET', `/courses/${COURSE_ID}/progress`) : Promise.resolve(null),
+    ]);
+
+    const pct = progress ? progress.percentage : 0;
+
+    container.innerHTML = `
+      <div class="page-header">
+        <div>
+          <a href="/courses-page" style="color:var(--text-muted);font-size:0.85rem;text-decoration:none;">&larr; Back to Courses</a>
+          <h1 class="page-title" style="margin-top:0.5rem">${course.title}</h1>
+          <p class="page-subtitle">${course.description || ''}</p>
+        </div>
+        ${Auth.getRole() === 'student' ? `
+        <button class="btn btn-primary" onclick="enrollCourse()">Enroll Now</button>
+        ` : ''}
+      </div>
+
+      ${progress !== null ? `
+      <div class="card" style="margin-bottom:1.5rem">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem">
+          <span style="font-weight:600">Your Progress</span>
+          <span style="color:var(--accent);font-weight:700">${pct}%</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+        <div style="margin-top:0.5rem;font-size:0.8rem;color:var(--text-muted)">${progress.completed}/${progress.total} lessons completed</div>
+      </div>` : ''}
+
+      <div class="card">
+        <h2 style="font-size:1rem;font-weight:600;margin-bottom:1rem">Lessons (${lessons.length})</h2>
+        <div id="lesson-list">
+          ${lessons.length === 0
+            ? '<p style="color:var(--text-muted)">No lessons yet.</p>'
+            : lessons.map((l, i) => `
+            <div class="lesson-item" id="lesson-${l.id}">
+              <div class="lesson-number">${i + 1}</div>
+              <div class="lesson-content">
+                <div class="lesson-title">${l.title}</div>
+                <div class="lesson-body">${l.content || ''}</div>
+              </div>
+              ${Auth.getRole() === 'student' ? `
+              <button class="btn btn-sm btn-secondary lesson-complete-btn"
+                onclick="markComplete(${l.id}, this)" title="Mark complete">
+                Done
+              </button>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  } catch (err) {
+    container.innerHTML = `<div class="form-error">${err.message}</div>`;
+  }
+}
+
+async function enrollCourse() {
+  try {
+    await api('POST', `/courses/${COURSE_ID}/enroll`);
+    toast('Enrolled! Refresh to see progress.');
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+}
+
+async function markComplete(lessonId, btn) {
+  setLoading(btn, true);
+  try {
+    await api('POST', `/courses/${COURSE_ID}/lessons/${lessonId}/complete`);
+    btn.textContent = 'Done';
+    btn.classList.replace('btn-secondary', 'btn-success');
+    btn.disabled = true;
+    toast('Lesson marked complete!');
+  } catch (err) {
+    toast(err.message, 'error');
+    setLoading(btn, false);
+  }
+}
+
+loadCourse();
+</script>
+{% endblock %}

@@ -1,0 +1,275 @@
+{% extends "base.html" %}
+
+{% block title %}Teacher Dashboard — EduTrack AI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title" id="greeting">Teacher Dashboard</h1>
+    <p class="page-subtitle">Manage your courses and content</p>
+  </div>
+  <button class="btn btn-primary" onclick="openCreateCourse()">+ New Course</button>
+</div>
+
+<!-- Create Course Modal -->
+<div id="course-modal" class="modal-overlay" style="display:none" onclick="closeCourseModal(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="course-modal-title">Create Course</h3>
+      <button class="modal-close" onclick="closeCourseModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Title *</label>
+        <input class="form-input" id="c-title" placeholder="e.g. Introduction to Python">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea class="form-input" id="c-desc" rows="3" placeholder="What will students learn?"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Category</label>
+        <input class="form-input" id="c-cat" placeholder="e.g. Programming, Math, Science">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeCourseModal()">Cancel</button>
+      <button class="btn btn-primary" id="create-course-btn" onclick="createCourse()">Create Course</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Lesson Modal -->
+<div id="lesson-modal" class="modal-overlay" style="display:none" onclick="closeLessonModal(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Add Lesson</h3>
+      <button class="modal-close" onclick="closeLessonModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Lesson Title *</label>
+        <input class="form-input" id="l-title" placeholder="e.g. Variables and Data Types">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Content</label>
+        <textarea class="form-input" id="l-content" rows="6" placeholder="Lesson content goes here..."></textarea>
+      </div>
+      <input type="hidden" id="l-course-id">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeLessonModal()">Cancel</button>
+      <button class="btn btn-primary" id="add-lesson-btn" onclick="addLesson()">Add Lesson</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Assignment Modal -->
+<div id="assign-modal" class="modal-overlay" style="display:none" onclick="closeAssignModal(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Add Assignment</h3>
+      <button class="modal-close" onclick="closeAssignModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Assignment Title *</label>
+        <input class="form-input" id="a-title" placeholder="e.g. Build a Calculator">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description / Instructions</label>
+        <textarea class="form-input" id="a-desc" rows="5" placeholder="What should students do?"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Max Score (out of 100)</label>
+        <input class="form-input" id="a-score" type="number" value="100" min="1" max="100">
+      </div>
+      <input type="hidden" id="a-course-id">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeAssignModal()">Cancel</button>
+      <button class="btn btn-primary" id="add-assign-btn" onclick="addAssignment()">Add Assignment</button>
+    </div>
+  </div>
+</div>
+
+<div id="stats-row" class="stat-grid">
+  <div class="spinner-center"><span class="spinner"></span></div>
+</div>
+
+<div style="margin-top:2rem">
+  <h2 style="font-size:1rem;font-weight:600;margin-bottom:1rem">Your Courses</h2>
+  <div id="teacher-courses">
+    <div class="spinner-center"><span class="spinner"></span></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+Auth.redirectIfNotAuth();
+Auth.redirectIfNotRole('teacher');
+
+let teacherCourses = [];
+
+async function loadDashboard() {
+  const user = Auth.getUser();
+  const greetEl = document.getElementById('greeting');
+  if (greetEl && user) greetEl.textContent = `Dashboard — ${user.full_name.split(' ')[0]}`;
+
+  teacherCourses = await api('GET', '/courses/my-courses');
+
+  document.getElementById('stats-row').innerHTML = `
+    <div class="stat-card">
+      <div class="stat-label">Total Courses</div>
+      <div class="stat-value">${teacherCourses.length}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Published</div>
+      <div class="stat-value">${teacherCourses.filter(c => c.is_published).length}</div>
+    </div>
+  `;
+
+  renderCourses();
+}
+
+function renderCourses() {
+  const el = document.getElementById('teacher-courses');
+  if (!teacherCourses.length) {
+    el.innerHTML = '<p style="color:var(--text-muted)">No courses yet. Create your first course above.</p>';
+    return;
+  }
+  el.innerHTML = teacherCourses.map(c => `
+    <div class="card" style="margin-bottom:1rem">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap">
+        <div>
+          <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.4rem">
+            <h3 style="font-size:1rem;font-weight:600">${c.title}</h3>
+            <span class="badge ${c.is_published ? 'badge-blue' : ''}">${c.is_published ? 'Published' : 'Draft'}</span>
+          </div>
+          <p style="font-size:0.875rem;color:var(--text-muted)">${c.description || 'No description'}</p>
+          ${c.category ? `<span style="font-size:0.75rem;color:var(--text-muted)">${c.category}</span>` : ''}
+        </div>
+        <div style="display:flex;gap:0.5rem;flex-shrink:0;flex-wrap:wrap">
+          <button class="btn btn-ghost btn-sm" onclick="openAddLesson(${c.id})">+ Lesson</button>
+          <button class="btn btn-ghost btn-sm" onclick="openAddAssign(${c.id})">+ Assignment</button>
+          <button class="btn btn-secondary btn-sm" onclick="togglePublish(${c.id}, ${c.is_published})">
+            ${c.is_published ? 'Unpublish' : 'Publish'}
+          </button>
+          <a href="/course/${c.id}" class="btn btn-ghost btn-sm" target="_blank">View</a>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── Course Modal ───────────────────────────────────────────────────────────
+function openCreateCourse() { document.getElementById('course-modal').style.display = 'flex'; }
+function closeCourseModal(e) {
+  if (!e || e.target === document.getElementById('course-modal'))
+    document.getElementById('course-modal').style.display = 'none';
+}
+
+async function createCourse() {
+  const btn = document.getElementById('create-course-btn');
+  const title = document.getElementById('c-title').value.trim();
+  if (!title) { toast('Title is required.', 'error'); return; }
+  setLoading(btn, true);
+  try {
+    const course = await api('POST', '/courses', {
+      title, description: document.getElementById('c-desc').value,
+      category: document.getElementById('c-cat').value, is_published: false,
+    });
+    teacherCourses.push(course);
+    renderCourses();
+    closeCourseModal();
+    toast('Course created!');
+    document.getElementById('c-title').value = '';
+    document.getElementById('c-desc').value = '';
+    document.getElementById('c-cat').value = '';
+    document.getElementById('stats-row').querySelector('.stat-value').textContent = teacherCourses.length;
+  } catch (err) {
+    toast(err.message, 'error');
+  } finally {
+    setLoading(btn, false);
+  }
+}
+
+// ── Lesson Modal ───────────────────────────────────────────────────────────
+function openAddLesson(courseId) {
+  document.getElementById('l-course-id').value = courseId;
+  document.getElementById('l-title').value = '';
+  document.getElementById('l-content').value = '';
+  document.getElementById('lesson-modal').style.display = 'flex';
+}
+function closeLessonModal(e) {
+  if (!e || e.target === document.getElementById('lesson-modal'))
+    document.getElementById('lesson-modal').style.display = 'none';
+}
+async function addLesson() {
+  const btn = document.getElementById('add-lesson-btn');
+  const courseId = document.getElementById('l-course-id').value;
+  const title = document.getElementById('l-title').value.trim();
+  if (!title) { toast('Lesson title required.', 'error'); return; }
+  setLoading(btn, true);
+  try {
+    await api('POST', `/courses/${courseId}/lessons`, {
+      title, content: document.getElementById('l-content').value,
+    });
+    closeLessonModal();
+    toast('Lesson added!');
+  } catch (err) {
+    toast(err.message, 'error');
+  } finally {
+    setLoading(btn, false);
+  }
+}
+
+// ── Assignment Modal ───────────────────────────────────────────────────────
+function openAddAssign(courseId) {
+  document.getElementById('a-course-id').value = courseId;
+  document.getElementById('a-title').value = '';
+  document.getElementById('a-desc').value = '';
+  document.getElementById('a-score').value = 100;
+  document.getElementById('assign-modal').style.display = 'flex';
+}
+function closeAssignModal(e) {
+  if (!e || e.target === document.getElementById('assign-modal'))
+    document.getElementById('assign-modal').style.display = 'none';
+}
+async function addAssignment() {
+  const btn = document.getElementById('add-assign-btn');
+  const courseId = document.getElementById('a-course-id').value;
+  const title = document.getElementById('a-title').value.trim();
+  if (!title) { toast('Assignment title required.', 'error'); return; }
+  setLoading(btn, true);
+  try {
+    await api('POST', `/assignments/course/${courseId}`, {
+      title, description: document.getElementById('a-desc').value,
+      max_score: parseInt(document.getElementById('a-score').value),
+    });
+    closeAssignModal();
+    toast('Assignment added!');
+  } catch (err) {
+    toast(err.message, 'error');
+  } finally {
+    setLoading(btn, false);
+  }
+}
+
+// ── Publish toggle ─────────────────────────────────────────────────────────
+async function togglePublish(courseId, current) {
+  try {
+    const updated = await api('PATCH', `/courses/${courseId}`, { is_published: !current });
+    const idx = teacherCourses.findIndex(c => c.id === courseId);
+    if (idx !== -1) teacherCourses[idx] = updated;
+    renderCourses();
+    toast(`Course ${updated.is_published ? 'published' : 'unpublished'}`);
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+}
+
+loadDashboard();
+</script>
+{% endblock %}
