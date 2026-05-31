@@ -10,6 +10,15 @@
   </div>
 </div>
 
+<div style="margin-bottom: 1rem;">
+  <input
+    type="text"
+    id="course-search"
+    placeholder="Search courses..."
+    style="width:100%;padding:10px;border-radius:8px;border:1px solid #ccc;"
+  >
+</div>
+
 <div id="courses-grid" class="courses-grid">
   <div class="spinner-center"><span class="spinner"></span></div>
 </div>
@@ -18,13 +27,45 @@
 {% block extra_js %}
 <script>
 Auth.redirectIfNotAuth();
+let allCourses = [];
+
+function renderCourses(courses) {
+  const grid = document.getElementById('courses-grid');
+
+  if (!courses.length) {
+    grid.innerHTML = '<p style="color:var(--text-muted)">No matching courses found.</p>';
+    return;
+  }
+
+  grid.innerHTML = courses.map(c => `
+    <div class="course-card">
+      <div class="course-card-header">
+        <span class="badge badge-blue">${c.category || 'General'}</span>
+        <span class="badge">${c.is_published ? 'Published' : 'Draft'}</span>
+      </div>
+      <h3 class="course-title">${c.title}</h3>
+      <p class="course-desc">${c.description || 'No description'}</p>
+      <div class="course-meta">
+        <span>By ${c.teacher_name || 'Instructor'}</span>
+        <span>${c.lesson_count ?? 0} lessons</span>
+      </div>
+      <div class="course-card-footer">
+        <a href="/course/${c.id}" class="btn btn-secondary btn-sm">View Course</a>
+        ${Auth.getRole() === 'student'
+          ? `<button class="btn btn-primary btn-sm" onclick="enroll(${c.id}, this)">Enroll</button>`
+          : ''}
+      </div>
+    </div>
+  `).join('');
+}
 
 async function loadCourses() {
   const grid = document.getElementById('courses-grid');
   try {
     const courses = await api('GET', '/courses/');
+    allCourses = courses;
     if (!courses.length) {
-      grid.innerHTML = '<p style="color:var(--text-muted)">No courses available yet.</p>';
+      renderCourses(courses); 
       return;
     }
     grid.innerHTML = courses.map(c => `
@@ -65,6 +106,18 @@ async function enroll(courseId, btn) {
     setLoading(btn, false);
   }
 }
+
+document.getElementById('course-search').addEventListener('input', (e) => {
+  const searchTerm = e.target.value.toLowerCase();
+
+  const filteredCourses = allCourses.filter(course =>
+    course.title.toLowerCase().includes(searchTerm) ||
+    (course.description || '').toLowerCase().includes(searchTerm) ||
+    (course.category || '').toLowerCase().includes(searchTerm)
+  );
+
+  renderCourses(filteredCourses);
+});
 
 loadCourses();
 </script>
